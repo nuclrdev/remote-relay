@@ -1,0 +1,40 @@
+# Your own relay, with HTTPS from Let's Encrypt via Caddy.
+#
+#   RELAY_HOST=relay.example.com docker compose up -d
+#
+# RELAY_HOST must already point at this machine, and ports 80 and 443 must be open
+# for Caddy to get a certificate. Phones need HTTPS: the page's encryption (WebCrypto)
+# and its service worker only run on a secure origin.
+
+name: remote-relay
+
+services:
+  relay:
+    image: ${RELAY_IMAGE:-ghcr.io/nuclrdev/remote-relay:latest}
+    restart: unless-stopped
+    environment:
+      # Plenty for a handful of desktops and phones; each idle socket costs about 75 KB.
+      JAVA_OPTS: ${JAVA_OPTS:--Xmx512m -XX:+UseZGC}
+      # The page's origin. Only pages from here may open /ws/viewer.
+      RELAY_ALLOWED_ORIGINS: https://${RELAY_HOST:?set RELAY_HOST to the relay's domain}
+    # Not published: only Caddy reaches the relay (:8080). The actuator's port (:8081)
+    # stays inside the container network.
+    expose:
+      - "8080"
+    stop_grace_period: 15s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    # Caddy passes WebSocket upgrades and sets X-Forwarded-* on its own.
+    command: caddy reverse-proxy --from ${RELAY_HOST} --to relay:8080
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - relay
+
+volumes:
+  caddy-data:

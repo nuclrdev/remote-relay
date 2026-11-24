@@ -1,0 +1,13 @@
+[
+	{
+		"relation": ["delegate_permission/common.handle_all_urls"],
+		"target": {
+			"namespace": "android_app",
+			"package_name": "dev.nuclr.remote",
+			"sha256_cert_fingerprints": [
+				"7B:E1:F2:A6:50:A5:CF:38:8B:18:B4:55:4B:13:A5:8C:20:0E:EF:A1:8E:33:53:71:CD:41:6B:B1:3A:2B:36:D1",
+				"BC:EE:2F:6D:C9:46:C3:74:62:2D:33:2B:50:8C:FE:B9:8B:26:A7:9B:B3:24:CB:5A:F7:E5:88:94:B1:76:B7:FA"
+			]
+		}
+	}
+]

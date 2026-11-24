@@ -1,0 +1,17 @@
+{
+	"name": "Nuclr Remote",
+	"short_name": "Nuclr",
+	"description": "Watch and drive Nuclr Commander's AI chats from your phone.",
+	"start_url": "./",
+	"scope": "./",
+	"display": "standalone",
+	"background_color": "#002c73",
+	"theme_color": "#00071f",
+	"icons": [
+		{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+		{ "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+		{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+	]
+}

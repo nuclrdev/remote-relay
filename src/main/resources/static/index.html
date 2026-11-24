@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00071f">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>Nuclr Remote</title>
+<link rel="manifest" href="manifest.webmanifest?v=17">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="app.css?v=22">
+</head>
+<body>
+<header>
+	<button id="back" class="icon" hidden aria-label="Back">&#8592;</button>
+	<span id="mark" aria-hidden="true"></span>
+	<div class="heading">
+		<div id="title">Nuclr Remote</div>
+		<div id="subtitle"></div>
+	</div>
+	<button id="install" class="install" hidden>Install</button>
+	<button id="bell" class="icon bell" hidden aria-label="Notifications">&#128277;</button>
+	<span id="link" class="dot" title="Connection"></span>
+</header>
+<div id="activity" hidden><span class="spinner"></span><span id="verb">Working</span><span id="clock"></span></div>
+<div id="banner" hidden></div>
+<main>
+	<section id="pair" hidden>
+		<p>This phone is not paired with Nuclr Commander.</p>
+	</section>
+	<section id="windows" hidden></section>
+	<section id="conversation" hidden></section>
+	<div id="typing" hidden><i></i><i></i><i></i><span></span></div>
+	<section id="history" hidden></section>
+</main>
+<nav id="tabs" hidden>
+	<button type="button" data-tab="chats" class="on"><span>&#128172;</span>Chats</button>
+	<button type="button" data-tab="new"><span>&#10133;</span>New</button>
+	<button type="button" data-tab="history"><span>&#128344;</span>History</button>
+	<button type="button" data-tab="broadcast"><span>&#128227;</span>Broadcast</button>
+	<button type="button" data-tab="more"><span>&#8943;</span>More</button>
+</nav>
+<div id="sheet" hidden><div class="panel"></div></div>
+<button id="jump" hidden></button>
+<form id="composer" hidden>
+	<div id="attachments"></div>
+	<div id="pills"></div>
+	<div id="chips"></div>
+	<div class="row">
+		<button id="attach" type="button" class="attach" aria-label="Attach photos or files">&#128206;</button>
+		<input id="files" type="file" multiple hidden>
+		<textarea id="text" rows="1" placeholder="Message the agent" enterkeyhint="enter"></textarea>
+		<button id="mic" type="button" class="mic" hidden aria-label="Dictate">&#127908;</button>
+		<button id="stop" type="button" class="stop" hidden aria-label="Stop">&#9632;</button>
+		<button id="send" type="submit" aria-label="Send">&#10148;</button>
+	</div>
+</form>
+<div id="toast" hidden></div>
+<script src="crypto.js?v=17"></script>
+<script src="app.js?v=24"></script>
+</body>
+</html>
