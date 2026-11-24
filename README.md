@@ -1,4 +1,4 @@
-# Nuclr Remote relay
+# 📡 Nuclr Remote relay
 
 The relay behind [Nuclr Remote](https://nuclr.dev/remote): follow and drive the AI chats in
 your own copy of [Nuclr Commander](https://nuclr.dev) from your phone.
@@ -11,39 +11,88 @@ passes ciphertext on.
 Nuclr runs one at `https://relay.nuclr.dev`, and Commander uses it unless told otherwise.
 This repository is that relay's code, so you can read what it does or run your own.
 
-## Why run your own
+## 🔐 Why run your own
 
 The phone page comes from the relay. Whoever controls the relay could serve a page that
 leaks the phone's key, so the encryption protects you from everyone on the path *except* the
 relay's operator. Run your own and that operator is you.
 
-## Run your own
+## 🚀 Run your own
 
-You need a machine with Docker, a domain name pointing at it, and ports 80 and 443 open.
+### 1. 🧰 What you need
+
+- A server that is always on, with Docker and Docker Compose. 1 CPU and 1 GB of memory is
+  plenty for a few desktops and phones.
+- A domain name, say `relay.example.com`, with a DNS `A` (or `AAAA`) record pointing at the
+  server. If the domain is on Cloudflare, set the record to **DNS only** (grey cloud) so
+  Caddy can get its certificate.
+- Ports **80** and **443** open to the internet.
+
+### 2. ▶️ Start it
 
 ```bash
 git clone https://github.com/nuclrdev/remote-relay.git
 cd remote-relay
-RELAY_HOST=relay.example.com docker compose up -d
+echo "RELAY_HOST=relay.example.com" > .env
+docker compose up -d
 ```
 
 `compose.yaml` starts the relay and [Caddy](https://caddyserver.com) in front of it, which
-gets an HTTPS certificate from Let's Encrypt. HTTPS is not optional: phones only run the
-page's encryption and its service worker on a secure origin.
+gets an HTTPS certificate from Let's Encrypt and renews it. HTTPS is not optional: phones
+only run the page's encryption and its service worker on a secure origin. `.env` keeps the
+domain, so later `docker compose` commands need nothing more.
 
-Check it is up: `https://relay.example.com/actuator/health` answers `{"status":"UP"}`.
+Check it is up: open `https://relay.example.com/actuator/health`; it answers
+`{"status":"UP"}`. `docker compose logs -f` shows what it is doing.
 
-### Point Commander at it
+### 3. 🖥️ Point Commander at it
 
-1. In Commander, open an AI project and press **Remote** in the toolbar.
-2. Replace `https://relay.nuclr.dev` with `https://relay.example.com`.
-3. Tick the box and scan the QR code with your phone. That pairs it.
+1. In Commander, open an AI project and click **Remote** in its toolbar.
+2. In **Relay**, replace `https://relay.nuclr.dev` with `https://relay.example.com`.
+3. Tick **Let paired phones and browsers reach this Commander**. The line under the relay
+   should say **Connected**.
+4. Press **OK** to keep the address.
 
-On the phone, open the page in the browser and use **Add to Home screen** to install it.
-The Nuclr Remote app on Google Play only talks to `relay.nuclr.dev`, so use the browser
-for your own relay.
+Phones paired through another relay must be paired again: a phone keeps its key with the
+relay's page, so a new address is a new page to it.
 
-### Already have a reverse proxy
+### 4. 📱 Pair your phone
+
+1. Scan the QR code in the Remote dialog with the phone's camera. It opens the page in the
+   phone's browser.
+2. Commander asks whether to let the phone in and shows six digits. Check the phone shows
+   the same six, then choose what it may do.
+3. Install the page as an app:
+   - **Android (Chrome):** menu ⋮ → **Install app** (or **Add to Home screen**).
+   - **iPhone (Safari):** Share → **Add to Home Screen**.
+4. Open the installed app and tap 🔔 to get a notification when an agent needs you or
+   finishes.
+
+The Nuclr Remote app on Google Play only opens `relay.nuclr.dev`, so for your own relay
+install the page from the browser as above. It is the same page either way.
+
+### 🔄 Update
+
+```bash
+git pull
+docker compose pull
+docker compose up -d
+```
+
+Desktops and phones reconnect by themselves, and stay paired.
+
+### 🩺 When something is wrong
+
+- 🔒 **The browser warns about the certificate, or nothing loads:** the DNS record does not
+  point at the server yet, or ports 80/443 are closed. `docker compose logs caddy` says which.
+- 🖥️ **Commander does not say Connected:** check the address in the Relay field, and that the
+  health page above opens from the desktop.
+- 📴 **The phone says the desktop is offline:** remote view is off in Commander, or Commander
+  is not running.
+- 🚫 **The page loads but never connects:** the address you opened is not the one in
+  `RELAY_HOST` (the relay refuses pages from any other origin); they must match exactly.
+
+### 🔀 Already have a reverse proxy
 
 Run just the image and put it behind your proxy:
 
@@ -61,7 +110,7 @@ The relay believes these only from a proxy on a private address (10/8, 172.16/12
 `SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES`, a regular expression. Keep port 8081 private:
 it is the actuator, with metrics.
 
-### Settings
+### ⚙️ Settings
 
 | Variable                  | Default            | What it does |
 |---------------------------|--------------------|--------------|
@@ -71,7 +120,7 @@ it is the actuator, with metrics.
 | `SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES` | private addresses | Which proxies' `X-Forwarded-*` headers are believed (a regular expression of IPs). |
 | `MANAGEMENT_SERVER_ADDRESS` | all interfaces   | Where the actuator (`:8081`: health, info, Prometheus) listens. |
 
-### Build it yourself
+### 🛠️ Build it yourself
 
 ```bash
 ./mvnw spring-boot:run          # http://localhost:8080, Java 25
@@ -81,16 +130,16 @@ docker build -t remote-relay .
 For a quick try on your own network, `http://<your-ip>:8080` works in Commander, but phones
 will refuse to run the page over plain HTTP from anything but `localhost`.
 
-## How it works
+## 🔍 How it works
 
-### Endpoints
+### 🔌 Endpoints
 
 | Path          | Who       | Auth                                                     |
 |---------------|-----------|----------------------------------------------------------|
 | `/ws/desktop` | Commander | `?room=<id>` plus `Authorization: Bearer <token>`; the first desktop to connect claims the room |
 | `/ws/viewer`  | the page  | `?room=<id>`, same origin only                           |
 
-### Envelope
+### ✉️ Envelope
 
 The relay reads only the envelope and passes the bodies on.
 
@@ -111,7 +160,7 @@ or the one a trusted proxy put in `X-Forwarded-For`, or Cloudflare's `CF-Connect
 `RELAY_TRUST_CLOUDFLARE`, which also brings the country (`CF-IPCountry`). Commander shows
 these as the relay's word, since the relay is outside the encryption's trust.
 
-### End-to-end encryption
+### 🔑 End-to-end encryption
 
 The relay forwards three kinds of body unread. Everything else is refused by both ends.
 
@@ -132,19 +181,19 @@ The relay forwards three kinds of body unread. Everything else is refused by bot
 The browser side is `static/crypto.js` (WebCrypto). The `#` part of the link never reaches
 the relay.
 
-### Notifications
+### 🔔 Notifications
 
 Commander sends Web Push itself, straight to the phone's push service (FCM for Chrome, WNS for
 Edge), encrypted (RFC 8291) and signed with its own key (RFC 8292). The relay plays no part and
 never learns a notification was sent.
 
-### Capacity
+### 📈 Capacity
 
 Each desktop and each phone holds one socket. An idle socket costs about **75 KB** of heap, so a
 2 GB heap holds about 25,000 sockets. Tomcat hands text over in 8 KB pieces (`RelayConfig.PIECE`)
 and WebSocket compression is off (`NoCompression`), so memory per socket stays small. The relay
 logs `Stats: rooms=… desktops=… viewers=… heapUsedMb=…` every 5 minutes.
 
-## Licence
+## 📄 Licence
 
 [Apache License 2.0](LICENSE). Nuclr Commander itself is not open source.
