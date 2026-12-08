@@ -1381,6 +1381,7 @@ function apply(event) {
 	}
 	switch (event.type) {
 		case 'user': {
+			dropRetry();
 			const block = el('div', 'block user', event.text || '');
 			block.prompt = { text: (event.text || '').trim(), at: event.at, files: (event.attachments || []).length };
 			for (const attachment of event.attachments || []) {
@@ -1499,9 +1500,24 @@ function apply(event) {
 			if (event.turnCostUsd) {
 				parts.push(dollars(event.turnCostUsd));
 			}
-			add(event.error
-				? el('div', 'block line error', ['Turn failed' + (event.message ? ': ' + event.message : ''), ...parts].join(' · '))
-				: el('div', 'block line', ['Done', ...parts].join(' · ')));
+			dropRetry();
+			if (!event.error) {
+				add(el('div', 'block line', ['Done', ...parts].join(' · ')));
+				break;
+			}
+			const failed = el('div', 'block line error', ['Turn failed' + (event.message ? ': ' + event.message : ''), ...parts].join(' · '));
+			if (windows.find((item) => item.id === current)?.control) {
+				// What the desktop's Retry button does: tell the agent to carry on.
+				retryButton = el('button', 'retry', '↻ Retry');
+				retryButton.type = 'button';
+				retryButton.onclick = () => {
+					dropRetry();
+					buzz(8);
+					send({ op: 'retry', window: current });
+				};
+				failed.append(retryButton);
+			}
+			add(failed);
 			break;
 		}
 		case 'notice':
@@ -1632,6 +1648,14 @@ function foldSummary(fold, label) {
 	if (fold === actions && (label || last)) {
 		fold.summary.append(el('span', 'last', label || last.textContent));
 	}
+}
+
+/** The Retry button under the last turn, while it failed and nothing was sent since. */
+let retryButton = null;
+
+function dropRetry() {
+	retryButton?.remove();
+	retryButton = null;
 }
 
 function add(node) {
@@ -2790,6 +2814,31 @@ function renderPills() {
 		};
 		ui.pills.append(pill);
 	}
+	if (!w || !w.control) {
+		return;
+	}
+	// What the desktop's buttons above the chat do: compact it, or begin another.
+	if (w.canCompact) {
+		const compact = el('button', 'pill', '🗜 Compact');
+		compact.type = 'button';
+		compact.onclick = () => {
+			buzz(8);
+			send({ op: 'compact', window: current });
+			toast('Compacting the conversation…');
+		};
+		ui.pills.append(compact);
+	}
+	const fresh = el('button', 'pill', '✚ New');
+	fresh.type = 'button';
+	fresh.onclick = () => {
+		if (confirm(`Begin a new conversation with ${w.agent || 'the agent'}?
+
+The current one stays in the history.`)) {
+			buzz(8);
+			send({ op: 'newConversation', window: current });
+		}
+	};
+	ui.pills.append(fresh);
 }
 
 /** One setting's choices; the one in use is marked. */

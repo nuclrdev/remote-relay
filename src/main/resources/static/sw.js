@@ -3,7 +3,7 @@
 // Makes the page installable and lets it open without a network: the page itself is
 // fetched fresh when it can be, and the last copy is used when it cannot.
 
-const CACHE = 'nuclr-remote-25';
+const CACHE = 'nuclr-remote-26';
 const SHELL = ['./', 'crypto.js', 'app.js', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-96.png'];
 
 self.addEventListener('install', (event) => {

@@ -917,3 +917,15 @@ details.actions > summary .failed { flex: none; color: var(--bad); }
 details.actions > summary .last { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-style: italic; }
 details.actions[open] > summary { margin-bottom: 4px; }
 details.actions .steps > details { margin: 4px 0; }
+
+/* The Retry button beside a failed turn, as the desktop has. */
+.block.line.error button.retry {
+	margin-left: 8px;
+	padding: 2px 10px;
+	border-radius: 12px;
+	border: 1px solid currentColor;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+}
