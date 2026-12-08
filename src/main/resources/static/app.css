@@ -608,6 +608,27 @@ details.tool.error { border-color: var(--bad); }
 details.files summary { color: var(--text); }
 details.files .file { display: flex; gap: 8px; font: 12px ui-monospace, Consolas, monospace; padding: 2px 0; }
 details.files .file .path { flex: 1; overflow-wrap: anywhere; }
+details.files .file .bin { width: auto; }
+details.files .file.opens { cursor: pointer; padding: 6px 0; }
+details.files .file.opens .path { text-decoration: underline dotted; text-underline-offset: 3px; }
+details.files .file.open .path { color: var(--text); text-decoration: none; }
+/* One file's diff, under its row: lines keep their width and the box scrolls sideways. */
+details.files .diff {
+	font: 12px/1.45 ui-monospace, Consolas, monospace;
+	white-space: pre;
+	overflow-x: auto;
+	margin: 2px 0 8px;
+	padding: 6px 0;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	max-height: 60vh;
+	overflow-y: auto;
+}
+details.files .diff > div { padding: 0 8px; min-width: max-content; }
+details.files .diff .line { white-space: normal; min-width: 0; color: var(--dim); font-family: inherit; }
+details.files .diff .hunk { color: var(--dim); }
+details.files .diff .add { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+details.files .diff .del { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
 /* An image the agent showed, or a file it made: its name, and Commander's picture of it once it comes. */
 .file-card {
 	background: var(--panel);

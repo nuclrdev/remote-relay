@@ -478,6 +478,9 @@ function received(body) {
 		case 'thumb':
 			thumbArrived(body);
 			break;
+		case 'diff':
+			diffArrived(body);
+			break;
 		case 'fileInfo':
 			fileInfoArrived(body);
 			break;
@@ -1546,9 +1549,26 @@ function apply(event) {
 				if (file.added >= 0) {
 					row.append(el('span', 'plus', '+' + file.added), el('span', 'minus', '−' + file.removed));
 				} else {
-					row.append(el('span', 'st', 'bin'));
+					row.append(el('span', 'st bin', 'bin'));
 				}
 				card.append(row);
+				// A text file of a turn's own changes opens into its diff, as Review changes does at the desk.
+				if (file.added >= 0 && file.path && event.from && event.to && !event.restore) {
+					row.classList.add('opens');
+					row.setAttribute('role', 'button');
+					row.tabIndex = 0;
+					const box = el('div', 'diff');
+					box.hidden = true;
+					card.append(box);
+					const toggle = () => toggleDiff(box, row, event.from, event.to, file.path);
+					row.onclick = toggle;
+					row.onkeydown = (key) => {
+						if (key.key === 'Enter' || key.key === ' ') {
+							key.preventDefault();
+							toggle();
+						}
+					};
+				}
 			}
 			if (event.more) {
 				card.append(el('div', 'line', `and ${event.more} more`));
@@ -1981,6 +2001,88 @@ function askThumbs() {
 			}
 		}, THUMB_WAIT_MS);
 	}
+}
+
+// The diffs asked for and not yet answered: 'from to path' -> the boxes waiting for it.
+const diffsAsked = new Map();
+
+/** Open or close one file's diff under its row; the first opening asks the desktop for it. */
+function toggleDiff(box, row, from, to, path) {
+	box.hidden = !box.hidden;
+	row.classList.toggle('open', !box.hidden);
+	if (box.hidden || box.dataset.state) {
+		return;
+	}
+	box.dataset.state = 'asked';
+	box.replaceChildren(el('div', 'line', 'Reading the diff…'));
+	const key = from + ' ' + to + ' ' + path;
+	const waiting = diffsAsked.get(key);
+	if (waiting) {
+		waiting.push(box);
+		return;
+	}
+	diffsAsked.set(key, [box]);
+	send({ op: 'diff', window: current, from, to, path });
+	// A desktop older than this page does not answer at all.
+	setTimeout(() => {
+		if (diffsAsked.has(key)) {
+			diffArrived({ from, to, path });
+		}
+	}, 30000);
+}
+
+function diffArrived(body) {
+	const key = body.from + ' ' + body.to + ' ' + body.path;
+	const boxes = diffsAsked.get(key) || [];
+	diffsAsked.delete(key);
+	for (const box of boxes) {
+		if (!box.isConnected) {
+			continue;
+		}
+		if (typeof body.text !== 'string') {
+			// Asked again on the next opening: the window may have been left, or the desktop busy.
+			delete box.dataset.state;
+			box.replaceChildren(el('div', 'line', body.binary ? 'Not a text file.'
+				: 'Commander could not read this diff. Its snapshots may be gone.'));
+			continue;
+		}
+		box.dataset.state = 'shown';
+		box.replaceChildren(...diffLines(body.text));
+		if (body.more) {
+			box.append(el('div', 'line', 'The rest is on the desktop, under Review changes.'));
+		}
+	}
+}
+
+/** A diff as git prints it, as one element a line: its header left out, hunks and changes marked. */
+function diffLines(text) {
+	const lines = text.split('\n');
+	if (lines.length && lines[lines.length - 1] === '') {
+		lines.pop();
+	}
+	const out = [];
+	let inHunk = false;
+	for (const line of lines) {
+		if (line.startsWith('@@')) {
+			inHunk = true;
+			out.push(el('div', 'hunk', line));
+		} else if (!inHunk) {
+			// "diff --git", "index", "---", "+++", and a rename's lines: the row above says them.
+			continue;
+		} else if (line.startsWith('+')) {
+			out.push(el('div', 'add', line));
+		} else if (line.startsWith('-')) {
+			out.push(el('div', 'del', line));
+		} else if (line.startsWith('\\')) {
+			out.push(el('div', 'hunk', line.slice(2)));
+		} else {
+			out.push(el('div', null, line));
+		}
+	}
+	if (!out.length) {
+		out.push(el('div', 'line', 'No change in its text.'));
+	}
+	return out;
 }
 
 function thumbArrived(body) {
