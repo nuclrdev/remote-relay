@@ -116,7 +116,7 @@ it is the actuator, with metrics.
 |---------------------------|--------------------|--------------|
 | `RELAY_ALLOWED_ORIGINS`   | the request's own  | The page's origin(s), comma separated. Pages from elsewhere get 403. |
 | `JAVA_OPTS`               | `-Xmx2g -XX:+UseZGC` | JVM options. 512 MB is plenty for a few people. |
-| `RELAY_TRUST_CLOUDFLARE`  | `false`            | Take the client's IP and country from Cloudflare's `CF-Connecting-IP` and `CF-IPCountry`. Only for a relay that nothing but Cloudflare can reach: anyone else could send them. |
+| `RELAY_TRUST_CLOUDFLARE`  | `false`            | Take the client's IP and country from Cloudflare's `CF-Connecting-IP` and `CF-IPCountry`. Believed only on connections from Cloudflare's published addresses; anyone else is known by the address they connected from. |
 | `SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES` | private addresses | Which proxies' `X-Forwarded-*` headers are believed (a regular expression of IPs). |
 | `MANAGEMENT_SERVER_ADDRESS` | all interfaces   | Where the actuator (`:8081`: health, info, Prometheus) listens. |
 

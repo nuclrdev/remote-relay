@@ -12,8 +12,9 @@ import org.springframework.web.socket.WebSocketSession;
  *
  * <ul>
  * <li>Cloudflare's {@code CF-Connecting-IP} and {@code CF-IPCountry}, only with
- * {@code relay.trust-cloudflare}, for a relay that only Cloudflare can reach. Anywhere else
- * a client could send them itself.</li>
+ * {@code relay.trust-cloudflare}, and then only on a connection that came from Cloudflare's
+ * own addresses ({@link CloudflareRanges}). Someone who goes around Cloudflare, straight to the
+ * relay or its load balancer, can send these headers too, and is not believed.</li>
  * <li>{@code X-Forwarded-For} is left to Tomcat ({@code server.forward-headers-strategy=native}),
  * which takes it only from a proxy on a private address, and then only the hop that proxy
  * added. So the socket's address is the client's, or the proxy's when it is not trusted.</li>
@@ -30,7 +31,7 @@ class ClientAddress {
 
 	/** The client's address, or {@code null} when not known. */
 	String ip(WebSocketSession session) {
-		if (trustCloudflare) {
+		if (fromCloudflare(session)) {
 			var cloudflare = session.getHandshakeHeaders().getFirst("CF-Connecting-IP");
 			if (cloudflare != null && !cloudflare.isBlank()) {
 				return cloudflare.strip();
@@ -42,11 +43,17 @@ class ClientAddress {
 
 	/** The client's country, two letters, when Cloudflare said; {@code XX} and {@code T1} (Tor) are kept as said. */
 	String country(WebSocketSession session) {
-		if (!trustCloudflare) {
+		if (!fromCloudflare(session)) {
 			return null;
 		}
 		var country = session.getHandshakeHeaders().getFirst("CF-IPCountry");
 		return country == null || !country.strip().matches("[A-Za-z0-9]{2}") ? null : country.strip().toUpperCase();
+	}
+
+	/** Whether Cloudflare made the connection, so that its headers are its own. */
+	private boolean fromCloudflare(WebSocketSession session) {
+		var remote = session.getRemoteAddress();
+		return trustCloudflare && remote != null && CloudflareRanges.contains(remote.getAddress());
 	}
 
 	/**
